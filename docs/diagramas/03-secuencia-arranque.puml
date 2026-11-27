@@ -1,0 +1,57 @@
+' Diagrama de secuencia: qué ocurre, en orden, al arrancar BancoApplication en local.
+@startuml 03-secuencia-arranque
+!include _estilo.puml
+
+title Fase 0 · Secuencia de arranque de la aplicación
+
+autonumber
+actor "Desarrollador" as dev
+participant "BancoApplication" as app
+participant "Docker Compose\nsupport" as dcs
+participant "Docker" as docker
+database "PostgreSQL 16" as pg
+participant "HikariCP" as hikari
+participant "Flyway" as flyway
+participant "Hibernate" as hib
+participant "Tomcat :8080" as tomcat
+
+dev -> app : Run (IDE) o ./mvnw spring-boot:run
+activate app
+app -> app : lee application.yml\n(${DB_URL:…}, ${DB_USERNAME:…}…)
+
+== Infraestructura ==
+app -> dcs : detecta compose.yaml
+activate dcs
+dcs -> docker : docker compose up
+docker -> pg : crea/arranca el contenedor «db»
+docker -> pg : healthcheck pg_isready
+pg --> docker : healthy
+dcs --> app : ConnectionDetails\n(URL, usuario y contraseña del servicio)
+deactivate dcs
+
+== Base de datos ==
+app -> hikari : crea el pool de conexiones
+hikari -> pg : abre conexiones JDBC
+app -> flyway : migrate()
+flyway -> pg : crea/lee flyway_schema_history
+flyway -> pg : aplica las migraciones pendientes\n(V1, V2…)
+note right of flyway
+  Fase 0: aún no hay migraciones,
+  el esquema está vacío.
+end note
+app -> hib : arranca JPA (ddl-auto: validate)
+hib -> pg : compara entidades ⇄ tablas
+alt el esquema no cuadra
+  hib --> app : error de validación
+  app --> dev : la app NO arranca (falla pronto)
+else el esquema cuadra
+  hib --> app : OK
+end
+
+== Web ==
+app -> tomcat : arranca en :8080
+app -> tomcat : registra springdoc\n(/swagger-ui.html, /v3/api-docs)
+app --> dev : Started BancoApplication
+deactivate app
+
+@enduml

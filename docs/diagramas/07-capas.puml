@@ -1,0 +1,55 @@
+' Diagrama de capas: la arquitectura acordada en la fase 0 que seguirá cada funcionalidad.
+@startuml 07-capas
+!include _estilo.puml
+
+title Arquitectura en capas (convención para todas las funcionalidades)
+
+actor "Cliente HTTP\n(Swagger UI, Bruno, frontend)" as http
+
+rectangle "Aplicación Spring Boot" {
+  rectangle "Controller\n«@RestController»" as ctrl
+  rectangle "Service\n«@Service»" as svc
+  rectangle "Entidad de dominio\n«@Entity»" as ent
+  rectangle "Repository\n«JpaRepository»" as repo
+  rectangle "DTOs\n«record»" as dto
+  rectangle "GlobalExceptionHandler\n«@RestControllerAdvice»" as gh
+}
+
+database "PostgreSQL 16\n(esquema con Flyway)" as pg
+
+http --> ctrl : JSON
+ctrl ..> dto : entrada y salida
+ctrl --> svc : llama
+svc --> ent : usa sus reglas\n(cargar, abonar…)
+svc --> repo : lee y guarda
+repo --> pg : SQL
+svc ..> gh : lanza excepciones propias
+gh --> http : ProblemDetail\n(RFC 9457)
+
+note right of ctrl
+  · Valida la entrada (@Valid)
+  · Traduce DTO ⇄ dominio
+  · Elige el código HTTP
+  · NUNCA devuelve entidades
+  · SIN lógica de negocio
+end note
+
+note right of svc
+  · Orquesta el caso de uso
+  · @Transactional va AQUÍ
+  · Lecturas: readOnly = true
+end note
+
+note right of ent
+  Modelo de dominio rico:
+  la entidad protege sus
+  propias reglas.
+end note
+
+note right of repo
+  Spring Data JPA.
+  Consultas con bloqueo
+  (FOR UPDATE) en la fase 1.
+end note
+
+@enduml

@@ -1,0 +1,44 @@
+' Diagrama de secuencia: cómo se ejecuta el test de humo contra un PostgreSQL real.
+@startuml 04-secuencia-test
+!include _estilo.puml
+
+title Fase 0 · Ejecución del test BancoApplicationTests
+
+autonumber
+actor "Desarrollador / CI" as dev
+participant "Maven\nSurefire" as mvn
+participant "JUnit 5" as junit
+participant "Spring\nTestContext" as stc
+participant "TestcontainersConfiguration" as conf
+participant "Testcontainers" as tc
+database "PostgreSQL 16\n(contenedor)" as pg
+participant "Flyway +\nHibernate" as db
+
+dev -> mvn : ./mvnw test
+mvn -> junit : descubre BancoApplicationTests
+junit -> stc : @SpringBootTest\n+ @Import(TestcontainersConfiguration)
+
+alt contexto ya cacheado por otra clase de test
+  stc --> junit : reutiliza contexto y contenedor
+else primera vez
+  stc -> conf : postgresContainer()
+  conf -> tc : new PostgreSQLContainer("postgres:16")
+  tc -> pg : docker run (puerto aleatorio)
+  pg --> tc : listo
+  tc --> stc : @ServiceConnection\n(URL, usuario y contraseña)
+  stc -> db : arranca el contexto completo
+  db -> pg : Flyway migrate + validate
+  db --> stc : OK
+  stc --> junit : contexto listo
+end
+
+junit -> junit : contextLoads()
+junit --> mvn : ✔ 1 test, 0 fallos
+mvn --> dev : BUILD SUCCESS
+
+note over tc, pg
+  Al terminar la JVM, Testcontainers (Ryuk)
+  elimina el contenedor automáticamente.
+end note
+
+@enduml

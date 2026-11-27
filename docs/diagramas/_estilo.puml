@@ -1,0 +1,61 @@
+' =============================================================================
+' Estilo común de todos los diagramas del proyecto.
+' Se incluye al principio de cada .puml con:  !include _estilo.puml
+'
+' "!pragma layout smetana" usa el motor de layout interno de PlantUML (escrito
+' en Java), de modo que los diagramas se generan SIN tener instalado Graphviz.
+' =============================================================================
+!pragma layout smetana
+
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam backgroundColor white
+skinparam titleFontSize 16
+skinparam titleFontStyle bold
+skinparam ArrowColor #1E3A5F
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #33475B
+
+' Colores: azul = existe ya, gris discontinuo = previsto en fases futuras
+skinparam package {
+  BorderColor #1E3A5F
+  FontColor #1E3A5F
+}
+skinparam rectangle {
+  BorderColor #1E3A5F
+}
+skinparam component {
+  BackgroundColor #EAF1FB
+  BorderColor #1E3A5F
+}
+skinparam node {
+  BackgroundColor #F7F9FC
+  BorderColor #1E3A5F
+}
+skinparam database {
+  BackgroundColor #DCEBFF
+  BorderColor #1E3A5F
+}
+skinparam class {
+  BackgroundColor #EAF1FB
+  BorderColor #1E3A5F
+  HeaderBackgroundColor #D3E3F8
+}
+skinparam note {
+  BackgroundColor #FFF8E1
+  BorderColor #C9A227
+}
+skinparam sequence {
+  LifeLineBorderColor #1E3A5F
+  ParticipantBackgroundColor #EAF1FB
+  ParticipantBorderColor #1E3A5F
+  GroupBorderColor #1E3A5F
+}
+skinparam activity {
+  BackgroundColor #EAF1FB
+  BorderColor #1E3A5F
+  DiamondBackgroundColor #FFF8E1
+  DiamondBorderColor #C9A227
+}

@@ -1,0 +1,50 @@
+' Diagrama de clases: las clases Java que existen al terminar la fase 0.
+@startuml 05-clases
+!include _estilo.puml
+set separator none
+
+title Fase 0 · Clases del proyecto
+
+package "src/main/java · com.gabrielk.banco" as main {
+  class BancoApplication <<@SpringBootApplication>> {
+    + {static} main(args : String[]) : void
+  }
+}
+
+package "src/test/java · com.gabrielk.banco" as test {
+  class BancoApplicationTests <<@SpringBootTest>> {
+    ~ contextLoads() : void
+  }
+  class TestBancoApplication {
+    + {static} main(args : String[]) : void
+  }
+  class TestcontainersConfiguration <<@TestConfiguration>> {
+    ~ postgresContainer() : PostgreSQLContainer
+  }
+}
+
+package "Librerías externas" as ext {
+  class SpringApplication <<Spring Boot>>
+  class PostgreSQLContainer <<Testcontainers>>
+}
+
+BancoApplication ..> SpringApplication : run()
+BancoApplicationTests ..> TestcontainersConfiguration : @Import
+BancoApplicationTests ..> BancoApplication : arranca su contexto
+TestBancoApplication ..> BancoApplication : SpringApplication\n.from(main)
+TestBancoApplication ..> TestcontainersConfiguration : .with(...)
+TestcontainersConfiguration ..> PostgreSQLContainer : crea bean\n@ServiceConnection\n"postgres:16"
+
+note bottom of TestBancoApplication
+  Arranca la app en local contra un
+  PostgreSQL desechable de Testcontainers,
+  sin necesidad de Docker Compose.
+end note
+
+note bottom of BancoApplication
+  Está en el paquete raíz: @ComponentScan
+  encuentra todo lo que cuelgue de
+  com.gabrielk.banco.*
+end note
+
+@enduml

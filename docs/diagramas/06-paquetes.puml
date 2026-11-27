@@ -1,0 +1,72 @@
+' Diagrama de paquetes: organización por funcionalidad, lo que existe y lo previsto.
+@startuml 06-paquetes
+!include _estilo.puml
+set separator none
+
+title Fase 0 · Paquetes por funcionalidad (existentes y previstos)
+
+skinparam package<<previsto>> {
+  BackgroundColor #F4F4F4
+  BorderColor #9AA5B1
+  FontColor #6B7785
+  BorderStyle dashed
+}
+skinparam package<<existe>> {
+  BackgroundColor #EAF1FB
+}
+
+package "com.gabrielk.banco" <<existe>> {
+  class BancoApplication
+
+  package "common" <<previsto>> {
+    note as Ncommon
+      Fase 1 · excepciones,
+      GlobalExceptionHandler,
+      utilidad IBAN
+    end note
+  }
+  package "cliente" <<previsto>> {
+    note as Ncli
+      Fase 1
+    end note
+  }
+  package "cuenta" <<previsto>> {
+    note as Ncue
+      Fase 1
+    end note
+  }
+  package "movimiento" <<previsto>> {
+    note as Nmov
+      Fase 1
+    end note
+  }
+  package "transferencia" <<previsto>> {
+    note as Ntra
+      Fase 1
+    end note
+  }
+  package "seguridad" <<previsto>> {
+    note as Nseg
+      Fase 2
+    end note
+  }
+  package "contabilidad" <<previsto>> {
+    note as Ncon
+      Fase 3 · asientos
+      y apuntes
+    end note
+  }
+  package "extractos" <<previsto>> {
+    note as Next
+      Fase 4
+    end note
+  }
+}
+
+legend bottom right
+  |= Estilo |= Significado |
+  | <back:#EAF1FB>  azul  </back> | existe |
+  | <back:#F4F4F4>  gris  </back> | previsto en fases siguientes |
+endlegend
+
+@enduml

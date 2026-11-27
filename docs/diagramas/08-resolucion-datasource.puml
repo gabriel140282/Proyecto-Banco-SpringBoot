@@ -1,0 +1,45 @@
+' Diagrama de actividad: de dónde saca la app la conexión a la base de datos según cómo se arranque.
+@startuml 08-resolucion-datasource
+!include _estilo.puml
+
+title Fase 0 · ¿De dónde sale la conexión a la base de datos?
+
+start
+:Arranca el contexto de Spring;
+
+if (¿Hay un contenedor con @ServiceConnection?\n(tests o TestBancoApplication)) then (sí)
+  :Usa la URL, el usuario y la contraseña
+  del contenedor de Testcontainers;
+  note right
+    postgres:16 desechable,
+    puerto aleatorio
+  end note
+elseif (¿Está spring-boot-docker-compose en el classpath\ny hay un compose.yaml?\n(IDE o ./mvnw spring-boot:run)) then (sí)
+  :docker compose up (si no estaba levantado);
+  :Usa las credenciales del servicio «db»
+  definidas en compose.yaml;
+else (no: jar de producción)
+  note right
+    El jar empaquetado excluye
+    spring-boot-docker-compose
+    y devtools (son optional).
+  end note
+  :Lee spring.datasource.* de application.yml;
+  if (¿Existen DB_URL, DB_USERNAME y DB_PASSWORD?) then (sí)
+    :Usa las variables de entorno;
+  else (no)
+    :Usa los valores por defecto
+    (localhost:5432/banco, banco/banco);
+    note right
+      Solo válidos en desarrollo.
+      En producción las variables
+      son obligatorias.
+    end note
+  endif
+endif
+
+:HikariCP abre el pool de conexiones;
+:Flyway migra · Hibernate valida;
+stop
+
+@enduml

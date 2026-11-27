@@ -1,0 +1,53 @@
+' Diagrama de despliegue: qué piezas intervienen al arrancar la app en local.
+@startuml 01-entorno-desarrollo
+!include _estilo.puml
+
+title Fase 0 · Entorno de desarrollo local
+
+actor "Desarrollador" as dev
+
+node "Máquina local" {
+
+  node "JVM · Java 21" as jvm {
+    component "BancoApplication\n(Spring Boot 4.2)" as app
+    component "spring-boot-docker-compose\n(solo desarrollo)" as dcs
+    component "Tomcat embebido\n:8080" as tomcat
+    component "springdoc-openapi\n/swagger-ui.html\n/v3/api-docs" as swagger
+    component "Flyway\n(db/migration)" as flyway
+    component "Hibernate\nddl-auto: validate" as hibernate
+    component "HikariCP\n(pool de conexiones)" as hikari
+  }
+
+  file "compose.yaml" as compose
+
+  node "Docker Desktop" {
+    database "PostgreSQL 16\nservicio «db»\nBD banco · :5432" as pg
+    storage "Volumen\n«dbdata»" as vol
+  }
+}
+
+dev --> tomcat : HTTP\n(navegador, Bruno)
+tomcat --> swagger
+app --> dcs : 1. al arrancar
+dcs --> compose : 2. lee
+dcs ..> pg : 3. docker compose up\n(lifecycle start-only)
+app --> flyway : 4. migra
+app --> hibernate : 5. valida esquema
+flyway --> hikari
+hibernate --> hikari
+hikari --> pg : JDBC
+pg --> vol : datos persistentes
+
+note right of pg
+  healthcheck con pg_isready:
+  la app espera a que la BD
+  acepte conexiones.
+end note
+
+note bottom of dcs
+  Spring Boot obtiene la URL, el usuario y
+  la contraseña del propio compose.yaml,
+  así que no hace falta duplicarlos.
+end note
+
+@enduml

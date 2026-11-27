@@ -1,0 +1,41 @@
+' Diagrama de despliegue: qué piezas intervienen al ejecutar los tests.
+@startuml 02-entorno-tests
+!include _estilo.puml
+
+title Fase 0 · Entorno de tests (Testcontainers)
+
+actor "Desarrollador / CI" as dev
+
+node "JVM · Java 21" {
+  component "Maven Surefire\n./mvnw test" as surefire
+  component "BancoApplicationTests\n@SpringBootTest" as test
+  component "TestcontainersConfiguration\n@TestConfiguration" as tcconf
+  component "Contexto de Spring\n(cacheado entre clases de test)" as ctx
+  component "Testcontainers" as tc
+}
+
+node "Docker" {
+  database "PostgreSQL 16\ncontenedor desechable\nBD test · puerto aleatorio" as pg
+}
+
+dev --> surefire
+surefire --> test : ejecuta
+test --> tcconf : @Import
+tcconf --> tc : bean PostgreSQLContainer\n("postgres:16")
+tc ..> pg : crea y arranca
+tcconf --> ctx : @ServiceConnection\n(URL, usuario y contraseña)
+ctx --> pg : JDBC · Flyway · Hibernate validate
+
+note right of pg
+  Misma versión que compose.yaml:
+  lo que pasa en los tests
+  pasa también en local y en CI.
+end note
+
+note bottom of ctx
+  Todas las clases de test que importen la misma
+  configuración reutilizan este contexto y el mismo
+  contenedor, por lo que la batería es rápida.
+end note
+
+@enduml

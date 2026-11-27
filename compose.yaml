@@ -1,0 +1,43 @@
+# Infraestructura de desarrollo local.
+#
+# Uso:
+#   docker compose up -d      # levanta PostgreSQL en segundo plano
+#   docker compose down       # lo para (los datos se conservan en el volumen)
+#   docker compose down -v    # lo para y BORRA los datos
+#
+# Además, gracias a la dependencia spring-boot-docker-compose, al arrancar la app
+# desde el IDE Spring Boot levanta este fichero solo y se conecta a la BD.
+# Está en la raíz (y no en backend/) porque lo compartirán backend y frontend;
+# la app lo localiza con spring.docker.compose.file: ../compose.yaml.
+#
+# Las credenciales "banco/banco" son solo para desarrollo local. En producción se
+# inyectan por variables de entorno y nunca se guardan en el repositorio.
+#
+# Fases siguientes: aquí se irán añadiendo Mailpit (fase 4), Redis, Prometheus,
+# Grafana y la propia app (fase 5). La app irá en DOS contenedores separados:
+# «backend» (Spring Boot) y «frontend» (Angular servido por Nginx, que reenvía
+# /api al backend). Ver docs/DECISIONES.md #9.
+
+services:
+  db:
+    # Versión fijada (no "latest") para que local, tests (Testcontainers) y CI
+    # usen exactamente el mismo motor.
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-banco}
+      POSTGRES_USER: ${POSTGRES_USER:-banco}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-banco}
+    ports:
+      - "5432:5432"
+    volumes:
+      # Volumen con nombre: los datos sobreviven a "docker compose down".
+      - dbdata:/var/lib/postgresql/data
+    # Comprueba que PostgreSQL ya acepta conexiones antes de considerarlo listo.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dbdata:

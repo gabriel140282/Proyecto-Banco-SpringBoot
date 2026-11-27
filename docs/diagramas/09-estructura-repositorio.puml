@@ -1,0 +1,36 @@
+' Diagrama WBS: estructura de ficheros del repositorio al terminar la fase 0.
+' Monorepo: backend/ (Spring Boot) y, más adelante, frontend/ (Angular), android/ e ios/. Ver DECISIONES.md #9 y #10.
+@startwbs 09-estructura-repositorio
+!include _estilo.puml
+
+title Fase 0 · Estructura del repositorio
+
+* Proyecto-Banco-SpringBoot
+** compose.yaml\n<size:10>PostgreSQL 16 + volumen + healthcheck</size>
+** README.md · LICENSE (MIT)
+** .gitignore · .gitattributes
+** backend/\n<size:10>API REST · Spring Boot</size>
+*** pom.xml\n<size:10>com.gabrielk:banco · Java 21 · Spring Boot 4.2</size>
+*** mvnw / mvnw.cmd · .mvn/\n<size:10>Maven Wrapper</size>
+*** src/main
+**** java/com/gabrielk/banco
+***** BancoApplication.java
+**** resources
+***** application.yml\n<size:10>validate · OSIV off · UTC · variables de entorno</size>
+***** db/migration/\n<size:10>vacía (V1 en la fase 1)</size>
+*** src/test/java/com/gabrielk/banco
+**** BancoApplicationTests.java
+**** TestBancoApplication.java
+**** TestcontainersConfiguration.java
+** frontend/\n<size:10>Angular · previsto tras la fase 2</size>
+** android/\n<size:10>Kotlin · prevista tras la fase 5</size>
+** ios/\n<size:10>Swift · prevista tras la fase 5</size>
+** docs
+*** ARQUITECTURA.md
+*** DECISIONES.md
+*** API.md
+*** PROGRESO.md
+*** ENTREVISTA.md
+*** diagramas/\n<size:10>*.puml + svg/</size>
+
+@endwbs

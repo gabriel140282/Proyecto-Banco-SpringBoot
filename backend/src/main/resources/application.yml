@@ -1,0 +1,55 @@
+# Configuración base de la aplicación.
+#
+# Regla del proyecto: en producción toda la configuración llega por variables de
+# entorno. La sintaxis ${VARIABLE:valor} usa la variable si existe y, si no, el
+# valor por defecto, que solo sirve para desarrollo local con compose.yaml.
+
+spring:
+  application:
+    name: banco
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/banco}
+    username: ${DB_USERNAME:banco}
+    password: ${DB_PASSWORD:banco}
+
+  jpa:
+    hibernate:
+      # El esquema lo crea y evoluciona Flyway, NUNCA Hibernate. Con "validate",
+      # Hibernate solo comprueba al arrancar que las entidades cuadran con las
+      # tablas; si no cuadran, la app no arranca (mejor fallar pronto).
+      ddl-auto: validate
+    # Desactiva el patrón "Open Session in View". Activado (el valor por defecto),
+    # la sesión de Hibernate sigue abierta mientras se serializa la respuesta y
+    # se pueden lanzar consultas perezosas ocultas fuera de la transacción.
+    # Desactivado, cualquier carga perezosa olvidada falla en desarrollo en vez de
+    # generar consultas N+1 en silencio.
+    open-in-view: false
+    properties:
+      hibernate:
+        # Las fechas se guardan y leen siempre en UTC (Instant en Java,
+        # TIMESTAMPTZ en PostgreSQL). La zona horaria solo se aplica al mostrar.
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    # Las migraciones viven en src/main/resources/db/migration (V1__…, V2__…).
+    locations: classpath:db/migration
+
+  docker:
+    compose:
+      # compose.yaml está en la raíz del repositorio (lo comparten backend y
+      # frontend), y la app arranca desde backend/, así que se le indica la ruta.
+      # La ruta es relativa al directorio de trabajo: backend/ tanto con
+      # ./mvnw spring-boot:run como al ejecutar desde IntelliJ.
+      file: ../compose.yaml
+      # Al arrancar desde el IDE, Spring levanta compose.yaml pero NO lo para al
+      # cerrar la app: así DevTools puede reiniciar sin reiniciar también la BD.
+      lifecycle-management: start-only
+
+springdoc:
+  swagger-ui:
+    # Ordena los endpoints alfabéticamente en Swagger UI.
+    operations-sorter: alpha
+    tags-sorter: alpha

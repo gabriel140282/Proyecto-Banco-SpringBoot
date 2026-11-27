@@ -1,0 +1,86 @@
+' Diagrama de despliegue: arquitectura de contenedores PREVISTA (back y front separados).
+' Hoy solo existe el contenedor «db»; «backend» y «frontend» se construyen en la fase 5
+' (el frontend Angular se desarrolla después de la fase 2). Ver docs/DECISIONES.md #9.
+' Las apps móviles nativas (Android/Kotlin e iOS/Swift) no son contenedores: consumen
+' la misma API REST a través de Nginx. Ver docs/DECISIONES.md #10.
+@startuml 10-contenedores
+!include _estilo.puml
+
+title Arquitectura de contenedores y clientes (prevista)
+
+skinparam node<<previsto>> {
+  BackgroundColor #F2F2F2
+  BorderColor #8A8A8A
+  FontColor #555555
+  BorderStyle dashed
+}
+skinparam component<<previsto>> {
+  BackgroundColor #F2F2F2
+  BorderColor #8A8A8A
+  FontColor #555555
+  BorderStyle dashed
+}
+
+actor "Usuario\n(navegador)" as user
+actor "Desarrollador\n(Swagger, Bruno)" as dev
+
+node "Móvil Android" <<previsto>> as android {
+  component "App nativa\nKotlin · Jetpack Compose\n(APK en GitHub Releases)" <<previsto>> as appA
+}
+node "iPhone" <<previsto>> as iphone {
+  component "App nativa\nSwift · SwiftUI\n(instalada con Xcode)" <<previsto>> as appI
+}
+
+node "docker compose (raíz del repo)" {
+
+  node "frontend\n(Dockerfile en frontend/)" <<previsto>> as front {
+    component "Nginx :80" <<previsto>> as nginx
+    component "Angular compilado\n(ficheros estáticos)" <<previsto>> as ng
+  }
+
+  node "backend\n(Dockerfile en backend/)" <<previsto>> as back {
+    component "Spring Boot 4.2\nJRE 21 · :8080\n/api/** · /swagger-ui.html" <<previsto>> as boot
+  }
+
+  node "db (ya existe)" as dbnode {
+    database "PostgreSQL 16\n:5432" as pg
+    storage "Volumen\n«dbdata»" as vol
+  }
+}
+
+user --> nginx : http://localhost
+nginx --> ng : /  (sirve la SPA)
+nginx --> boot : /api/**  (proxy inverso)
+appA --> nginx : HTTPS /api/**\nJSON + JWT
+appI --> nginx : HTTPS /api/**\nJSON + JWT
+dev ..> boot : :8080 (solo en desarrollo)
+boot --> pg : JDBC
+pg --> vol
+
+note right of nginx
+  El navegador solo habla con Nginx:
+  la web y la API salen del mismo
+  origen, así que no hace falta CORS.
+  El token JWT viaja en la cabecera
+  Authorization (fase 2).
+end note
+
+note bottom of back
+  Imagen multi-etapa (fase 5):
+  Maven compila → solo JRE + jar,
+  usuario no root.
+end note
+
+note left of android
+  Las apps nativas no usan CORS
+  (es una regla de los navegadores).
+  Tokens en Keystore / Keychain.
+end note
+
+note bottom of front
+  Imagen multi-etapa:
+  Node compila Angular (ng build)
+  → Nginx sirve el resultado.
+end note
+
+@enduml
