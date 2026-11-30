@@ -16,6 +16,8 @@ Registro de las decisiones de diseño del proyecto. Cada entrada responde a tres
 | 8 | [Parches de seguridad en dependencias](#8-parches-de-seguridad-en-dependencias) | 0 |
 | 9 | [Back y front en contenedores separados (Angular + Nginx)](#9-back-y-front-en-contenedores-separados-angular--nginx) | 0 (se construye en la 5) |
 | 10 | [Apps móviles nativas: Kotlin (Android) y Swift (iOS)](#10-apps-móviles-nativas-kotlin-android-y-swift-ios) | 0 (se construye tras la 5) |
+| 11 | [Excepciones no comprobadas y un único handler con ProblemDetail](#11-excepciones-no-comprobadas-y-un-único-handler-con-problemdetail) | 1 |
+| 12 | [IBAN aleatorio con entidad ficticia](#12-iban-aleatorio-con-entidad-ficticia) | 1 |
 
 ---
 
@@ -152,4 +154,27 @@ Las dos consumen **la misma API REST** que la web (`https://…/api/**`, JSON y 
 - **Aviso de app de demostración:** la app se presenta claramente como un banco simulado, sin parecerse a ninguna entidad real.
 
 **Cuándo:** después de la fase 5, cuando la API está completa y desplegada. Hacerlo antes obligaría a rehacer pantallas cada vez que cambie la API.
+
+## 11. Excepciones no comprobadas y un único handler con ProblemDetail
+
+**Decisión:** todas las excepciones de negocio heredan de `BancoException extends RuntimeException` (`common/excepcion/`). Un único `GlobalExceptionHandler` (`@RestControllerAdvice`) las traduce a HTTP con el formato `ProblemDetail` (RFC 9457).
+
+**Por qué:**
+- **No comprobadas:** `@Transactional` solo hace rollback por defecto ante `RuntimeException`. Con una excepción comprobada, una transferencia que falla a mitad se guardaría a medias. Además, se evita arrastrar `throws` por todas las capas.
+- **Las excepciones no conocen HTTP:** `SaldoInsuficienteException` no sabe que es un 422. La traducción vive solo en el handler, de modo que el dominio no depende de la web (la misma excepción serviría en un proceso batch de la fase 4).
+- **Errores inesperados:** el cliente recibe un 500 genérico con un `idError`. El log guarda la traza completa con ese mismo `idError`. Nunca se devuelven trazas: revelarían clases, versiones y consultas a un atacante.
+- **Logs:** `WARN` sin traza para las reglas de negocio rechazadas (es el sistema funcionando bien) y `ERROR` con traza para los fallos. Los IBAN se registran enmascarados.
+
+## 12. IBAN aleatorio con entidad ficticia
+
+**Decisión:** `common/iban/Iban` genera IBAN españoles válidos con la entidad `9999`, la oficina `0001` y un número de cuenta de 10 dígitos **aleatorio**, generado con `SecureRandom`. Calcula los dígitos de control nacionales y los del IBAN (módulo 97, ISO 13616).
+
+**Por qué:**
+- **Entidad ficticia:** el banco es simulado; usar el código de un banco real sería hacerse pasar por él.
+- **Aleatorio y no secuencial:** las cuentas se identifican por IBAN precisamente para que no se puedan adivinar. Un número secuencial (el id + 1) anularía esa ventaja.
+- **`SecureRandom` y no `Random`:** la salida de `Random` se puede predecir a partir de valores anteriores. `SecureRandom` no.
+
+**Unicidad:** que sea aleatorio no garantiza que sea único. El servicio de cuentas (parte 1.4) comprueba que no exista y reintenta si coincide, y la columna `iban` tiene una restricción `UNIQUE` como última garantía.
+
+**Enmascarado:** en los logs, `ES76****0123` (país, control y los 4 últimos dígitos).
 

@@ -7,6 +7,8 @@ import java.util.UUID;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import com.gabrielk.banco.common.iban.Iban;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -168,8 +170,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      */
     private ProblemDetail problemaDeNegocio(HttpStatus estado, String tipo, String titulo,
                                            BancoException ex, HttpServletRequest peticion) {
-        // TODO (1.1, utilidad IBAN): enmascarar los IBAN del mensaje antes de registrarlo.
-        log.warn("Operación rechazada en {} {}: {}", peticion.getMethod(), peticion.getRequestURI(), ex.getMessage());
+        // En el log, los IBAN van enmascarados (ES76****0123). Al cliente sí se le devuelve el
+        // mensaje completo: es SU propia cuenta, la que él mismo ha enviado en la petición.
+        log.warn("Operación rechazada en {} {}: {}", peticion.getMethod(),
+                Iban.enmascararEnTexto(peticion.getRequestURI()), Iban.enmascararEnTexto(ex.getMessage()));
 
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(estado, ex.getMessage());
         problema.setType(URI.create(BASE_TIPOS + tipo));
