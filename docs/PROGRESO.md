@@ -16,7 +16,7 @@ Regla: no se empieza una fase hasta que la anterior cumple su lista de "terminad
 
 | Parte | Contenido | Rama | Estado |
 |---|---|---|---|
-| 1.1 | `common/`: excepciones, `GlobalExceptionHandler` (ProblemDetail), utilidad IBAN | `feat/common` | ⏳ |
+| 1.1 | `common/`: excepciones, `GlobalExceptionHandler` (ProblemDetail), utilidad IBAN | `feat/common` | ✅ |
 | 1.2 | Migración `V1__esquema_inicial.sql` | `feat/esquema-inicial` | ⏳ |
 | 1.3 | `cliente/` completo y tests | `feat/clientes` | ⏳ |
 | 1.4 | `cuenta/`: entidad rica, apertura y consulta | `feat/cuentas` | ⏳ |

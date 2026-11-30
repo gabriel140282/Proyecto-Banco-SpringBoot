@@ -36,6 +36,11 @@ La documentación interactiva y siempre actualizada está en **Swagger UI**: <ht
 | Saldo insuficiente | 422 | `SaldoInsuficienteException` |
 | Cuenta bloqueada o misma cuenta | 422 | `OperacionNoPermitidaException` |
 
+Además de los campos estándar, hay dos propiedades extra:
+
+- **`errores`** (solo en el 400 de validación): un mapa campo → mensaje, para marcar cada campo en el formulario.
+- **`idError`** (solo en el 500): un identificador que aparece también en el log del servidor, para localizar el fallo.
+
 Ejemplo:
 
 ```json
